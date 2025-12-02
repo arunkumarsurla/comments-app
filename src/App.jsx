@@ -1,23 +1,17 @@
-// App.jsx
-import {useState} from "react"
-import {formatDistanceToNow} from "date-fns"
-import {v4} from "uuid"
+import { useState, useEffect } from "react"
+import { formatDistanceToNow } from "date-fns"
+import { v4 } from "uuid"
 import "./App.css"
 
-// -------------------------------------------------------
-// CommentItem Component (converted to function inside App)
-// -------------------------------------------------------
-const CommentItem = ({commentDetails, toggleIsLiked, deleteComment}) => {
-  const {id, name, comment, initialClassName, date, isLiked} = commentDetails
+const CommentItem = ({ commentDetails, toggleIsLiked, deleteComment }) => {
+  const { id, name, comment, initialClassName, date, isLiked } = commentDetails
 
   const initial = name.slice(0, 1)
-
-  const likeBtnClass = isLiked ? "button active" : "button"
   const likeImg = isLiked
     ? "https://assets.ccbp.in/frontend/react-js/comments-app/liked-img.png"
     : "https://assets.ccbp.in/frontend/react-js/comments-app/like-img.png"
 
-  const postedTime = formatDistanceToNow(date)
+  const postedTime = formatDistanceToNow(new Date(date))
 
   return (
     <li className="comment-item">
@@ -29,7 +23,7 @@ const CommentItem = ({commentDetails, toggleIsLiked, deleteComment}) => {
         <div>
           <div className="username-time-container">
             <p className="username">{name}</p>
-            <p className="time">{postedTime}</p>
+            <p className="time">{postedTime} ago</p>
           </div>
 
           <p className="comment">{comment}</p>
@@ -39,16 +33,15 @@ const CommentItem = ({commentDetails, toggleIsLiked, deleteComment}) => {
       <div className="buttons-container">
         <div className="like-container">
           <img src={likeImg} className="like-image" alt="like" />
-          <button className={likeBtnClass} onClick={() => toggleIsLiked(id)}>
+          <button
+            className={`button ${isLiked ? "active" : ""}`}
+            onClick={() => toggleIsLiked(id)}
+          >
             Like
           </button>
         </div>
 
-        <button
-          className="button"
-          data-testid="delete"
-          onClick={() => deleteComment(id)}
-        >
+        <button className="button" data-testid="delete" onClick={() => deleteComment(id)}>
           <img
             src="https://assets.ccbp.in/frontend/react-js/comments-app/delete-img.png"
             className="delete"
@@ -62,9 +55,6 @@ const CommentItem = ({commentDetails, toggleIsLiked, deleteComment}) => {
   )
 }
 
-// -------------------------------------------------------
-// MAIN COMMENTS APP
-// -------------------------------------------------------
 const backgroundColors = [
   "amber",
   "blue",
@@ -78,9 +68,16 @@ const backgroundColors = [
 const App = () => {
   const [nameInput, setNameInput] = useState("")
   const [commentInput, setCommentInput] = useState("")
-  const [commentsList, setCommentsList] = useState([])
 
-  // Add Comment
+  const [commentsList, setCommentsList] = useState(() => {
+    const stored = localStorage.getItem("commentsData")
+    return stored ? JSON.parse(stored) : []
+  })
+
+  useEffect(() => {
+    localStorage.setItem("commentsData", JSON.stringify(commentsList))
+  }, [commentsList])
+
   const onAddComment = (event) => {
     event.preventDefault()
 
@@ -91,7 +88,7 @@ const App = () => {
       id: v4(),
       name: nameInput,
       comment: commentInput,
-      date: new Date(),
+      date: new Date().toISOString(),
       isLiked: false,
       initialClassName: `initial-container ${randomClass}`,
     }
@@ -101,16 +98,14 @@ const App = () => {
     setCommentInput("")
   }
 
-  // Like
   const toggleIsLiked = (id) => {
     setCommentsList(
       commentsList.map((each) =>
-        each.id === id ? {...each, isLiked: !each.isLiked} : each
+        each.id === id ? { ...each, isLiked: !each.isLiked } : each
       )
     )
   }
 
-  // Delete
   const deleteComment = (id) => {
     setCommentsList(commentsList.filter((each) => each.id !== id))
   }
@@ -140,7 +135,11 @@ const App = () => {
               onChange={(e) => setCommentInput(e.target.value)}
             />
 
-            <button className="add-button" type="submit" disabled={nameInput.length == 0 || commentInput.length == 0}>
+            <button
+              className="add-button"
+              type="submit"
+              disabled={nameInput.length === 0 || commentInput.length === 0}
+            >
               Add Comment
             </button>
           </form>
